@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المولد الإحصائي - تانية اقتصاد</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #17a2b8; /* تركواز */
+            --secondary: #fd7e14; /* برتقالي */
+            --bg-color: #f4f7f6;
+            --text-color: #333;
+            --box-bg: #fff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+            padding-bottom: 80px; /* مسافة للآلة الحاسبة */
+        }
+
+        /* الترويسة العلوية */
+        .top-header {
+            background-color: #343a40;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 20px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 20px auto;
+            background: var(--box-bg);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 { text-align: center; color: var(--primary); }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .controls label { font-weight: bold; font-size: 18px; }
+
+        .controls select {
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 8px;
+            border: 2px solid var(--primary);
+            outline: none;
+        }
+
+        .btn-generate {
+            padding: 12px 25px;
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-generate:hover { background-color: #e06c00; }
+
+        .numbers-display {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .number-card {
+            background: var(--primary);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .chart-container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto 30px auto;
+        }
+
+        /* الأكورديون والصناديق */
+        .accordion {
+            background-color: #eee;
+            color: #444;
+            cursor: pointer;
+            padding: 15px;
+            width: 100%;
+            border: none;
+            text-align: right;
+            font-size: 18px;
+            font-weight: bold;
+            transition: 0.4s;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .active, .accordion:hover { background-color: #ccc; }
+        .accordion::after { content: '\002B'; color: var(--secondary); font-weight: bold; font-size: 24px; }
+        .active::after { content: "\2212"; }
+
+        .panel {
+            padding: 0 15px;
+            background-color: white;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            border-radius: 0 0 8px 8px;
+            border-left: 3px solid var(--primary);
+            border-right: 3px solid var(--primary);
+        }
+
+        .three-boxes {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            padding: 15px 0;
+        }
+
+        .box {
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .box-1 { background-color: #e0f7fa; border-top: 4px solid #17a2b8; } /* القاعدة */
+        .box-2 { background-color: #fff3cd; border-top: 4px solid #ffc107; } /* الشرح */
+        .box-3 { background-color: #e8f5e9; border-top: 4px solid #28a745; } /* التعويض */
+
+        .box-title {
+            font-weight: bold;
+            font-size: 17px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            padding-bottom: 5px;
+        }
+
+        .result-highlight {
+            font-size: 22px;
+            font-weight: bold;
+            color: #d32f2f;
+            display: block;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        /* الآلة الحاسبة العائمة */
+        .calc-btn {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background-color: #343a40;
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            z-index: 1000;
+            border: none;
+        }
+
+        .calc-modal {
+            position: fixed;
+            bottom: 90px;
+            left: 20px;
+            background: #222;
+            width: 280px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+            padding: 15px;
+            display: none;
+            z-index: 999;
+        }
+
+        .calc-modal.show { display: block; }
+
+        .calc-display {
+            width: 100%;
+            background: #eee;
+            border: none;
+            border-radius: 8px;
+            padding: 15px;
+            font-size: 24px;
+            text-align: left;
+            direction: ltr;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+        }
+
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .calc-grid button {
+            padding: 15px;
+            font-size: 18px;
+            border: none;
+            border-radius: 8px;
+            background: #444;
+            color: white;
+            cursor: pointer;
+        }
+
+        .calc-grid button.op { background: var(--secondary); font-weight: bold; }
+        .calc-grid button.clear { background: #d32f2f; grid-column: span 2; }
+        .calc-grid button.eq { background: var(--primary); grid-column: span 2; }
+        .calc-grid button:active { opacity: 0.8; }
+
+    </style>
+</head>
+<body>
+
+<div class="top-header">
+    <span>دفعة تانية اقتصاد</span>
+    <span>اللهم اغفر لأبي</span>
+</div>
+
+<div class="container">
+    <h1>تطبيقات الإحصاء التفاعلية</h1>
+    
+    <div class="controls">
+        <label for="numCount">عايز كام رقم في المسألة؟</label>
+        <select id="numCount">
+            <option value="6">6 أرقام</option>
+            <option value="7">7 أرقام</option>
+            <option value="8" selected>8 أرقام</option>
+            <option value="9">9 أرقام</option>
+            <option value="10">10 أرقام</option>
+        </select>
+        <button class="btn-generate" onclick="generateAndCalculate()">ولد الأرقام وحل المسألة</button>
+    </div>
+    
+    <div class="numbers-display" id="numbersBox">
+        <p style="color:#777;">اضغط على الزرار عشان تولد الأرقام...</p>
+    </div>
+
+    <div class="chart-container" style="display:none;" id="chartWrapper">
+        <h3 style="text-align:center;">منحنى التوزيع الطبيعي</h3>
+        <canvas id="normalChart"></canvas>
+    </div>
+
+    <div id="accordionsBox"></div>
+</div>
+
+<!-- الآلة الحاسبة العائمة -->
+<button class="calc-btn" onclick="toggleCalc()"><i class="fas fa-calculator"></i></button>
+<div class="calc-modal" id="calcModal">
+    <input type="text" class="calc-display" id="calcDisplay" disabled>
+    <div class="calc-grid">
+        <button onclick="calcAppend('(')">(</button>
+        <button onclick="calcAppend(')')">)</button>
+        <button class="op" onclick="calcAppend('**2')">x²</button>
+        <button class="op" onclick="calcAppend('/')">÷</button>
+        
+        <button onclick="calcAppend('7')">7</button>
+        <button onclick="calcAppend('8')">8</button>
+        <button onclick="calcAppend('9')">9</button>
+        <button class="op" onclick="calcAppend('*')">×</button>
+        
+        <button onclick="calcAppend('4')">4</button>
+        <button onclick="calcAppend('5')">5</button>
+        <button onclick="calcAppend('6')">6</button>
+        <button class="op" onclick="calcAppend('-')">-</button>
+        
+        <button onclick="calcAppend('1')">1</button>
+        <button onclick="calcAppend('2')">2</button>
+        <button onclick="calcAppend('3')">3</button>
+        <button class="op" onclick="calcAppend('+')">+</button>
+        
+        <button onclick="calcAppend('0')">0</button>
+        <button onclick="calcAppend('.')">.</button>
+        <button class="op" onclick="calcAppend('Math.sqrt(')">√</button>
+        <button class="eq" onclick="calcResult()">=</button>
+        
+        <button class="clear" onclick="calcClear()">C</button>
+    </div>
+</div>
+
+<script>
+    let myChart = null; 
+
+    function generateAndCalculate() {
+        const n = parseInt(document.getElementById('numCount').value);
+        const numbers = Array.from({length: n}, () => Math.floor(Math.random() * (180 - 60 + 1)) + 60);
+        
+        document.getElementById('numbersBox').innerHTML = numbers.map(num => `<div class="number-card">${num}</div>`).join('');
+
+        // حسابات
+        const sum = numbers.reduce((a, b) => a + b, 0);
+        const mean = sum / n;
+        
+        const sorted = [...numbers].sort((a, b) => a - b);
+        let median, medianTextExpl, medianTextMath;
+        if (n % 2 === 0) {
+            const mid1 = sorted[n/2 - 1];
+            const mid2 = sorted[n/2];
+            median = (mid1 + mid2) / 2;
+            medianTextExpl = `بما إننا اخترنا ${n} أرقام (عدد زوجي)، فإحنا هناخد الرقمين اللي في النص بالظبط، نجمعهم، ونقسم على 2.`;
+            medianTextMath = `الرقمين اللي في النص هما: ${mid1} و ${mid2}<br>(${mid1} + ${mid2}) ÷ 2 = <span class="result-highlight">${median.toFixed(2)}</span>`;
+        } else {
+            const midIndex = Math.floor(n/2);
+            median = sorted[midIndex];
+            medianTextExpl = `بما إننا اخترنا ${n} أرقام (عدد فردي)، فالموضوع سهل! هناخد الرقم اللي قاعد في النص بالظبط بعد الترتيب.`;
+            medianTextMath = `الرقم اللي في المنتصف تماماً هو: <span class="result-highlight">${median}</span>`;
+        }
+
+        const frequency = {};
+        let maxFreq = 0;
+        numbers.forEach(num => {
+            frequency[num] = (frequency[num] || 0) + 1;
+            if (frequency[num] > maxFreq) maxFreq = frequency[num];
+        });
+        const modes = Object.keys(frequency).filter(k => frequency[k] === maxFreq).map(Number);
+        const modeText = maxFreq === 1 ? "لا يوجد منوال" : modes.join(' و ');
+
+        const range = sorted[n - 1] - sorted[0];
+        
+        const sumSquaredDiffs = numbers.reduce((a, b) => a + Math.pow(b - mean, 2), 0);
+        const variancePop = sumSquaredDiffs / n;
+        const varianceSamp = sumSquaredDiffs / (n - 1);
+        
+        const stdPop = Math.sqrt(variancePop);
+        const stdSamp = Math.sqrt(varianceSamp);
+
+        const product = numbers.reduce((a, b) => a * b, 1);
+        const geoMean = Math.pow(product, 1 / n);
+
+        // تجهيز بيانات الصناديق الثلاثة لكل مصطلح
+        const statsData = [
+            {
+                title: 'الوسط الحسابي (للعينة والمجموعة)',
+                box1: 'القانون ثابت للعينة والمجموعة: بنجمع كل القيم ونقسم المجموع على عددهم الكلي.',
+                box2: `بما إن مسألتنا فيها ${n} أرقام، يبقى هنجمع الـ ${n} أرقام دول مع بعض، واللي يطلع نقسمه على ${n}.`,
+                box3: `مجموع الأرقام = ${sum}<br>العدد = ${n}<br>${sum} ÷ ${n} = <span class="result-highlight">${mean.toFixed(2)}</span>`
+            },
+            {
+                title: 'الوسيط (Median)',
+                box1: 'الخطوة الأولى والأهم: ترتيب الأرقام تصاعدياً. لو العدد فردي ناخد اللي في النص، لو زوجي نجمع الاتنين اللي في النص ونقسم على 2.',
+                box2: medianTextExpl,
+                box3: `الأرقام بعد الترتيب:<br><small dir="ltr">${sorted.join(' , ')}</small><br>${medianTextMath}`
+            },
+            {
+                title: 'المنوال (Mode)',
+                box1: 'هو القيمة الأكثر تكراراً في المسألة. لو كل الأرقام متساوية في الظهور يبقى مفيش منوال.',
+                box2: 'هنبص على الأرقام بتاعتنا ونشوف أكتر رقم اتكرر. لو فيه رقمين اتكرروا نفس العدد المرات، الاتنين بيبقوا منوال.',
+                box3: maxFreq === 1 ? `كل الأرقام ظهرت مرة واحدة فقط.<br><span class="result-highlight">لا يوجد منوال</span>` : `أكثر تكرار هو ${maxFreq} مرات.<br>المنوال: <span class="result-highlight">${modeText}</span>`
+            },
+            {
+                title: 'المدى (Range)',
+                box1: 'المدى = أكبر قيمة في المسألة - أصغر قيمة في المسألة.',
+                box2: 'بعد ما رتبنا الأرقام، هناخد آخر رقم (أكبر واحد) ونطرح منه أول رقم (أصغر واحد).',
+                box3: `أكبر رقم: ${sorted[n - 1]}<br>أصغر رقم: ${sorted[0]}<br>${sorted[n - 1]} - ${sorted[0]} = <span class="result-highlight">${range}</span>`
+            },
+            {
+                title: 'تباين العينة (Sample Variance)',
+                box1: 'بنجيب مجموع مربعات انحرافات القيم عن وسطها، وفي "العينة" بنقسم المجموع ده على (ن - 1).',
+                box2: `هنجيب الفرق بين كل رقم والوسط الحسابي ونربعه. وبعدين نجمعهم ونقسم على (${n} - 1) يعني هنقسم على ${n - 1}.`,
+                box3: `مجموع المربعات = ${sumSquaredDiffs.toFixed(2)}<br>${sumSquaredDiffs.toFixed(2)} ÷ ${n - 1} = <span class="result-highlight">${varianceSamp.toFixed(2)}</span>`
+            },
+            {
+                title: 'تباين المجموعة (Population Variance)',
+                box1: 'بنجيب مجموع مربعات انحرافات القيم عن وسطها، وفي "المجموعة" بنقسم على العدد الكلي (ن).',
+                box2: `نفس خطوات العينة بالظبط، بس هنا هنقسم المجموع على العدد الكلي للأرقام وهو ${n}.`,
+                box3: `مجموع المربعات = ${sumSquaredDiffs.toFixed(2)}<br>${sumSquaredDiffs.toFixed(2)} ÷ ${n} = <span class="result-highlight">${variancePop.toFixed(2)}</span>`
+            },
+            {
+                title: 'الانحراف المعياري للعينة',
+                box1: 'الانحراف المعياري هو الجذر التربيعي الموجب للتباين.',
+                box2: 'هناخد النتيجة اللي طلعتلنا في "تباين العينة" ونحطها تحت الجذر التربيعي.',
+                box3: `√(${varianceSamp.toFixed(2)}) = <span class="result-highlight">${stdSamp.toFixed(2)}</span>`
+            },
+            {
+                title: 'الانحراف المعياري للمجموعة',
+                box1: 'الانحراف المعياري للمجموعة هو الجذر التربيعي الموجب لتباين المجموعة.',
+                box2: 'هناخد النتيجة اللي طلعت في "تباين المجموعة" ونحطها تحت الجذر.',
+                box3: `√(${variancePop.toFixed(2)}) = <span class="result-highlight">${stdPop.toFixed(2)}</span>`
+            },
+            {
+                title: 'الوسط الهندسي (Geometric Mean)',
+                box1: 'الجذر النوني (حسب عدد القيم) لحاصل ضرب كل القيم.',
+                box2: `هنضرب الـ ${n} أرقام في بعض كلهم، وبعدين ناخد الجذر رقم ${n} للناتج.`,
+                box3: `بأخذ الجذر رقم ${n} لحاصل الضرب = <span class="result-highlight">${geoMean.toFixed(2)}</span>`
+            }
+        ];
+
+        // بناء الأكورديون الجديد بالـ 3 صناديق
+        document.getElementById('accordionsBox').innerHTML = statsData.map(stat => `
+            <button class="accordion">${stat.title}</button>
+            <div class="panel">
+                <div class="three-boxes">
+                    <div class="box box-1">
+                        <div class="box-title">1. خطوات الحل الثابتة:</div>
+                        ${stat.box1}
+                    </div>
+                    <div class="box box-2">
+                        <div class="box-title">2. شرح الإجابة:</div>
+                        ${stat.box2}
+                    </div>
+                    <div class="box box-3">
+                        <div class="box-title">3. التعويض والإجابة:</div>
+                        ${stat.box3}
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        // تفعيل حركة الأكورديون
+        const accordions = document.getElementsByClassName("accordion");
+        for (let i = 0; i < accordions.length; i++) {
+            accordions[i].addEventListener("click", function() {
+                this.classList.toggle("active");
+                const panel = this.nextElementSibling;
+                if (panel.style.maxHeight) {
+                    panel.style.maxHeight = null;
+                } else {
+                    panel.style.maxHeight = panel.scrollHeight + "px";
+                } 
+            });
+        }
+
+        drawNormalCurve(mean, stdPop, numbers);
+    }
+
+    // دوال الرسم البياني
+    function normalPDF(x, mean, std) {
+        return (1 / (std * Math.sqrt(2 * Math.PI))) * Math.exp(-Math.pow(x - mean, 2) / (2 * Math.pow(std, 2)));
+    }
+
+    function drawNormalCurve(mean, std, points) {
+        document.getElementById('chartWrapper').style.display = 'block';
+        const ctx = document.getElementById('normalChart').getContext('2d');
+        const curveLabels = [], curveData = [];
+        const start = Math.floor(mean - 3 * std);
+        const end = Math.ceil(mean + 3 * std);
+        
+        for (let i = start; i <= end; i += 2) {
+            curveLabels.push(i);
+            curveData.push(normalPDF(i, mean, std));
+        }
+
+        const scatterData = points.map(p => ({ x: p, y: normalPDF(p, mean, std) }));
+
+        if (myChart) myChart.destroy();
+        myChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: curveLabels,
+                datasets: [
+                    { label: 'التوزيع الطبيعي', data: curveData, borderColor: '#17a2b8', backgroundColor: 'rgba(23,162,184,0.2)', fill: true, pointRadius: 0, tension: 0.4 },
+                    { type: 'scatter', label: 'الأرقام', data: scatterData, backgroundColor: '#fd7e14', borderColor: '#fff', borderWidth: 2, pointRadius: 6 }
+                ]
+            },
+            options: { scales: { y: { display: false } } }
+        });
+    }
+
+    // دوال الآلة الحاسبة
+    const calcInput = document.getElementById('calcDisplay');
+    function toggleCalc() { document.getElementById('calcModal').classList.toggle('show'); }
+    function calcAppend(val) {
+        // لو ضغط على زرار الجذر
+        if (val === 'Math.sqrt(' && calcInput.value !== '' && !isNaN(calcInput.value.slice(-1))) {
+            calcInput.value += '*Math.sqrt('; 
+        } else {
+            calcInput.value += val;
+        }
+    }
+    function calcClear() { calcInput.value = ''; }
+    function calcResult() {
+        try {
+            // استخدام Function بدل eval لأمان أكثر وتفادي مشاكل النصوص
+            const result = new Function('return ' + calcInput.value)();
+            calcInput.value = Number.isInteger(result) ? result : result.toFixed(4);
+        } catch (e) {
+            calcInput.value = 'خطأ في العملية';
+            setTimeout(calcClear, 1500);
+        }
+    }
+</script>
+
+</body>
+</html>
